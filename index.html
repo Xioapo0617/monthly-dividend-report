@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>保單績效行動分析報告</title>
+  <!-- Chart.js 圖表套件 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #f3f4f6;
+      color: #1f2937;
+      padding-bottom: 40px;
+    }
+    /* 頂部導覽 */
+    .header {
+      background: #065f46;
+      color: #ffffff;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-title {
+      font-size: 16px;
+      font-weight: bold;
+    }
+    .header-subtitle {
+      font-size: 11px;
+      color: #a7f3d0;
+      margin-top: 2px;
+    }
+    .btn-action {
+      background: #f59e0b;
+      color: #064e3b;
+      font-weight: bold;
+      font-size: 13px;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-edit {
+      background: #047857;
+      color: #ffffff;
+      border: 1px solid #34d399;
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-right: 6px;
+      cursor: pointer;
+    }
+    /* 輸入面板 (手機觸控優化) */
+    .input-panel {
+      background: #ffffff;
+      border-bottom: 3px solid #059669;
+      padding: 16px;
+      display: none;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+    }
+    .input-group {
+      margin-bottom: 12px;
+    }
+    .input-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: bold;
+      color: #374151;
+      margin-bottom: 4px;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 10px;
+      font-size: 15px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #f9fafb;
+    }
+    .btn-update {
+      width: 100%;
+      background: #059669;
+      color: white;
+      font-weight: bold;
+      font-size: 15px;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    /* 主容器 */
+    .container {
+      padding: 12px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    /* 卡片通用樣式 */
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      border: 1px solid #e5e7eb;
+    }
+    /* 迎賓卡 */
+    .hero-card {
+      border-left: 5px solid #059669;
+    }
+    .tag {
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 11px;
+      font-weight: bold;
+      padding: 2px 8px;
+      border-radius: 12px;
+      display: inline-block;
+      margin-bottom: 6px;
+    }
+    .client-name {
+      font-size: 20px;
+      font-weight: 900;
+      color: #111827;
+    }
+    .highlight-val {
+      font-size: 28px;
+      font-weight: 900;
+      color: #059669;
+    }
+    /* 數據區塊 */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .metric-card {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid #e5e7eb;
+    }
+    .metric-title {
+      font-size: 12px;
+      color: #6b7280;
+      font-weight: 500;
+    }
+    .metric-num {
+      font-size: 22px;
+      font-weight: 800;
+      color: #111827;
+      margin: 4px 0;
+    }
+    .metric-sub {
+      font-size: 12px;
+      color: #059669;
+      font-weight: bold;
+    }
+    /* 亮點區 */
+    .highlight-box {
+      background: #fffbe3;
+      border-left: 4px solid #f59e0b;
+      padding: 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #78350f;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    /* 表格樣式 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    th {
+      background: #f9fafb;
+      text-align: left;
+      padding: 8px;
+      color: #4b5563;
+      font-size: 11px;
+    }
+    td {
+      padding: 10px 8px;
+      border-top: 1px solid #f3f4f6;
+    }
+    .badge-success {
+      background: #d1fae5;
+      color: #065f46;
+      font-size: 10px;
+      font-weight: bold;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+    /* 戰略提案區 */
+    .proposal-card {
+      background: linear-gradient(135deg, #064e3b, #047857);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .proposal-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #fde68a;
+      margin-bottom: 8px;
+    }
+    .proposal-box {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      padding: 12px;
+      margin-top: 10px;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white;
+      }
+      .container {
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部選單 -->
+  <div class="header no-print">
+    <div>
+      <div class="header-title">保單績效分析報告</div>
+      <div class="header-subtitle">手機即時試算版</div>
+    </div>
+    <div>
+      <button class="btn-edit" onclick="toggleInput()">⚙️ 修改數據</button>
+      <button class="btn-action" onclick="window.print()">🖨️ 列印/PDF</button>
+    </div>
+  </div>
+
+  <!-- 輸入面板 -->
+  <div id="inputPanel" class="input-panel no-print">
+    <div class="input-group">
+      <label>客戶姓名</label>
+      <input type="text" id="in_name" value="範例客戶">
+    </div>
+    <div class="input-group">
+      <label>保單名稱</label>
+      <input type="text" id="in_policy" value="月配息變額年金保險">
+    </div>
+    <div class="input-group">
+      <label>總投入本金 ($)</label>
+      <input type="number" id="in_principal" value="3000000">
+    </div>
+    <div class="input-group">
+      <label>最新帳戶淨價值 ($)</label>
+      <input type="number" id="in_account" value="3200000">
+    </div>
+    <div class="input-group">
+      <label>累計已領配息總額 ($)</label>
+      <input type="number" id="in_div_total" value="150000">
+    </div>
+    <div class="input-group">
+      <label>近一個月配息 ($)</label>
+      <input type="number" id="in_m1" value="35000">
+    </div>
+    <div class="input-group">
+      <label>近兩個月配息 ($)</label>
+      <input type="number" id="in_m2" value="36000">
+    </div>
+    <div class="input-group">
+      <label>近三個月配息 ($)</label>
+      <input type="number" id="in_m3" value="36000">
+    </div>
+    <button class="btn-update" onclick="updateData()">⚡ 重新生成報告</button>
+  </div>
+
+  <!-- 主報告內容 -->
+  <div class="container">
+    <!-- 客戶迎賓卡 -->
+    <div class="card hero-card">
+      <span class="tag">貴賓專屬資產報告</span>
+      <div class="client-name">尊敬的 <span id="out_name" style="color:#059669;">範例客戶</span> 保戶</div>
+      <p style="font-size: 12px; color: #6b7280; margin-top: 4px;">目標保單：<span id="out_policy">月配息變額年金保險</span></p>
+      <div style="margin-top: 12px; background: #ecfdf5; padding: 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div style="font-size: 11px; color: #047857;">投保至今總效益</div>
+          <div class="highlight-val" id="out_roi">+11.67%</div>
+        </div>
+        <div style="text-align: right;">
+          <div style="font-size: 11px; color: #6b7280;">總獲利金額</div>
+          <div style="font-size: 18px; font-weight: bold; color: #065f46;" id="out_profit">$350,000</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 核心數據 -->
+    <div class="metric-grid">
+      <div class="metric-card" style="border-left: 4px solid #3b82f6;">
+        <div class="metric-title">總投入本金 (躉繳)</div>
+        <div class="metric-num" id="out_principal">$3,000,000</div>
+        <div class="metric-sub" style="color:#2563eb;" id="out_account">最新價值: $3,200,000 (+6.7%)</div>
+      </div>
+      <div class="metric-card" style="border-left: 4px solid #10b981; background: #f0fdf4;">
+        <div class="metric-title">累計已領現金配息</div>
+        <div class="metric-num" style="color:#047857;" id="out_div_total">$150,000</div>
+        <div class="metric-sub" id="out_avg_div">月均領取：約 $35,667 / 月</div>
+      </div>
+    </div>
+
+    <!-- 理財重點摘要 -->
+    <div class="highlight-box" id="out_summary">
+      ✨ <strong>資產健檢摘要：</strong><br>
+      您的保單帳戶價值持續增值，平均每月穩定發放約 <strong>$35,667 元</strong> 的現金配息，打造優異的被動收入流！
+    </div>
+
+    <!-- 近三個月配息明細與圖表 -->
+    <div class="card">
+      <div style="font-weight: bold; font-size: 14px; margin-bottom: 8px;">🗓 近三個月現金配息紀錄</div>
+      <table>
+        <thead>
+          <tr>
+            <th>期別</th>
+            <th style="text-align: right;">金額 (NTD)</th>
+            <th style="text-align: center;">狀態</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>最新一期</td>
+            <td style="text-align: right; font-weight: bold; color: #059669;" id="tb_m1">$35,000</td>
+            <td style="text-align: center;"><span class="badge-success">已入帳</span></td>
+          </tr>
+          <tr>
+            <td>前一期</td>
+            <td style="text-align: right; font-weight: bold; color: #059669;" id="tb_m2">$36,000</td>
+            <td style="text-align: center;"><span class="badge-success">已入帳</span></td>
+          </tr>
+          <tr>
+            <td>大前期</td>
+            <td style="text-align: right; font-weight: bold; color: #059669;" id="tb_m3">$36,000</td>
+            <td style="text-align: center;"><span class="badge-success">已入帳</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="height: 160px; margin-top: 16px;">
+        <canvas id="mobileChart"></canvas>
+      </div>
+    </div>
+
+    <!-- 業務員談話策略建議 -->
+    <div class="proposal-card">
+      <div class="proposal-title">💡 專屬資產與保障活用建議</div>
+      <div class="proposal-box" id="proposal_a">
+        <strong style="color: #fde68a;">方案 A：無痛升級醫療防護</strong><br>
+        每月配息約 $35,667 元，只需撥出其中 $3,000~$5,000，即可幫自己與家人建構頂級醫療險與防癌保障，<strong>完全不傷本金！</strong>
+      </div>
+      <div class="proposal-box">
+        <strong style="color: #fde68a;">方案 B：滾雪球加碼計畫</strong><br>
+        若手邊有閒置定存，建議再加碼 200 萬元，每月被動收入預估可提升至 <strong>6 萬元以上</strong>！
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let chartObj;
+
+    function toggleInput() {
+      const panel = document.getElementById('inputPanel');
+      panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+    }
+
+    function fmt(n) {
+      return (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString();
+    }
+
+    function signedPct(n, digits) {
+      return (n >= 0 ? '+' : '') + n.toFixed(digits) + '%';
+    }
+
+    function drawChart(m1, m2, m3) {
+      const ctx = document.getElementById('mobileChart').getContext('2d');
+      if (chartObj) chartObj.destroy();
+      chartObj = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['大前期', '前一期', '最新一期'],
+          datasets: [{
+            data: [m3, m2, m1],
+            backgroundColor: ['#10b981', '#10b981', '#f59e0b'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    function updateData() {
+      const name = document.getElementById('in_name').value;
+      const policy = document.getElementById('in_policy').value;
+      const principal = parseFloat(document.getElementById('in_principal').value) || 0;
+      const account = parseFloat(document.getElementById('in_account').value) || 0;
+      const divTotal = parseFloat(document.getElementById('in_div_total').value) || 0;
+      const m1 = parseFloat(document.getElementById('in_m1').value) || 0;
+      const m2 = parseFloat(document.getElementById('in_m2').value) || 0;
+      const m3 = parseFloat(document.getElementById('in_m3').value) || 0;
+
+      const avgDiv = (m1 + m2 + m3) / 3;
+      const capGain = account - principal;
+      const totalProfit = capGain + divTotal;
+      const roi = principal > 0 ? (totalProfit / principal) * 100 : 0;
+      const capGainPct = principal > 0 ? (capGain / principal) * 100 : 0;
+
+      document.getElementById('out_name').innerText = name;
+      document.getElementById('out_policy').innerText = policy;
+      document.getElementById('out_roi').innerText = signedPct(roi, 2);
+      document.getElementById('out_profit').innerText = fmt(totalProfit);
+      document.getElementById('out_principal').innerText = fmt(principal);
+      document.getElementById('out_account').innerText = '最新價值: ' + fmt(account) + ' (' + signedPct(capGainPct, 1) + ')';
+      document.getElementById('out_div_total').innerText = fmt(divTotal);
+      document.getElementById('out_avg_div').innerText = '月均領取：約 ' + fmt(avgDiv) + ' / 月';
+      document.getElementById('tb_m1').innerText = fmt(m1);
+      document.getElementById('tb_m2').innerText = fmt(m2);
+      document.getElementById('tb_m3').innerText = fmt(m3);
+      document.getElementById('out_summary').innerHTML =
+        '✨ <strong>資產健檢摘要：</strong><br>' +
+        '您的保單帳戶價值持續增值，平均每月穩定發放約 <strong>' + fmt(avgDiv) + ' 元</strong> 的現金配息，打造優異的被動收入流！';
+      document.getElementById('proposal_a').innerHTML =
+        '<strong style="color: #fde68a;">方案 A：無痛升級醫療防護</strong><br>' +
+        '每月配息約 ' + fmt(avgDiv) + ' 元，只需撥出其中 $3,000~$5,000，即可幫自己與家人建構頂級醫療險與防癌保障，<strong>完全不傷本金！</strong>';
+
+      drawChart(m1, m2, m3);
+      toggleInput();
+    }
+
+    // 初始化圖表（範例數字）
+    drawChart(35000, 36000, 36000);
+  </script>
+</body>
+</html>
